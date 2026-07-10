@@ -58,10 +58,10 @@ const PROFILE_AVATAR_PRESETS = [
   { emoji: '👨', label: 'Homem', avatarGender: 'male', avatarSkinTone: 'medium', avatarHairColor: 'black', avatarHairSize: 'short' },
   { emoji: '👩', label: 'Mulher', avatarGender: 'female', avatarSkinTone: 'light', avatarHairColor: 'brown', avatarHairSize: 'long' },
   { emoji: '🧔', label: 'Barba', avatarGender: 'male', avatarSkinTone: 'medium', avatarHairColor: 'brown', avatarHairSize: 'medium' },
-  { emoji: '👨‍🦱', label: 'Cacheado', avatarGender: 'male', avatarSkinTone: 'olive', avatarHairColor: 'brown', avatarHairSize: 'medium' },
+  { emoji: '🧑‍🦱', label: 'Cacheado', avatarGender: 'neutral', avatarSkinTone: 'olive', avatarHairColor: 'brown', avatarHairSize: 'medium' },
   { emoji: '👩‍🦱', label: 'Cacheada', avatarGender: 'female', avatarSkinTone: 'light', avatarHairColor: 'blonde', avatarHairSize: 'medium' },
-  { emoji: '👨‍🦲', label: 'Careca', avatarGender: 'male', avatarSkinTone: 'deep', avatarHairColor: 'gray', avatarHairSize: 'bald' },
-  { emoji: '👩‍🦳', label: 'Grisalha', avatarGender: 'female', avatarSkinTone: 'medium', avatarHairColor: 'gray', avatarHairSize: 'long' }
+  { emoji: '🧑‍🦲', label: 'Careca', avatarGender: 'neutral', avatarSkinTone: 'deep', avatarHairColor: 'gray', avatarHairSize: 'bald' },
+  { emoji: '🧑‍🦳', label: 'Grisalha', avatarGender: 'neutral', avatarSkinTone: 'medium', avatarHairColor: 'gray', avatarHairSize: 'long' }
 ];
 
 const PROFILE_GENDERS = [
@@ -99,6 +99,21 @@ const PROFILE_DEFAULTS = {
   avatarSkinTone: 'medium',
   avatarHairColor: 'brown',
   avatarHairSize: 'medium'
+};
+
+const EMOJI_TONES = {
+  light: '\u{1F3FB}',
+  medium: '\u{1F3FD}',
+  olive: '\u{1F3FE}',
+  brown: '\u{1F3FE}',
+  deep: '\u{1F3FF}'
+};
+
+const HAIR_VARIANTS = {
+  short: { neutral: '🧑', male: '👨', female: '👩' },
+  medium: { neutral: '🧑‍🦱', male: '👨‍🦱', female: '👩‍🦱' },
+  long: { neutral: '🧑‍🦳', male: '👨‍🦳', female: '👩‍🦳' },
+  bald: { neutral: '🧑‍🦲', male: '👨‍🦲', female: '👩‍🦲' }
 };
 
 // ─── App State ───────────────────────────────────────
@@ -224,28 +239,32 @@ function getHairColorValue(id) {
 }
 
 function getHairHeight(id) {
-  const sizes = {
-    short: '18px',
-    medium: '30px',
-    long: '44px',
-    bald: '0px'
-  };
-  return sizes[id] || sizes.medium;
+  return '0px';
+}
+
+function buildAvatarEmoji(profile) {
+  const gender = profile.avatarGender || PROFILE_DEFAULTS.avatarGender;
+  const hairSize = profile.avatarHairSize || PROFILE_DEFAULTS.avatarHairSize;
+  const tone = EMOJI_TONES[profile.avatarSkinTone] || EMOJI_TONES.medium;
+  const hairVariant = HAIR_VARIANTS[hairSize] || HAIR_VARIANTS.medium;
+  const baseEmoji = profile.avatarEmoji || PROFILE_DEFAULTS.avatarEmoji;
+
+  if (baseEmoji && baseEmoji !== PROFILE_DEFAULTS.avatarEmoji) {
+    return baseEmoji;
+  }
+
+  const base = hairVariant[gender] || hairVariant.neutral;
+  return `${base}${tone}`;
 }
 
 function renderAvatarMarkup(profile, variant = 'banner') {
-  const skinTone = getSkinToneValue(profile.avatarSkinTone);
-  const hairColor = getHairColorValue(profile.avatarHairColor);
-  const hairSize = profile.avatarHairSize || PROFILE_DEFAULTS.avatarHairSize;
-  const emojiSize = variant === 'editor' ? '42px' : '28px';
+  const emoji = buildAvatarEmoji(profile);
+  const emojiSize = variant === 'editor' ? '72px' : '44px';
+  const badgeTone = getSkinToneValue(profile.avatarSkinTone);
 
   return `
-    <div class="avatar-figure avatar-figure--${variant}" data-gender="${profile.avatarGender}" data-hair-size="${hairSize}" style="--avatar-skin:${skinTone};--avatar-hair:${hairColor};--avatar-hair-height:${getHairHeight(hairSize)};--avatar-emoji-size:${emojiSize}">
-      <div class="avatar-hair"></div>
-      <div class="avatar-face">
-        <span class="avatar-emoji">${profile.avatarEmoji || PROFILE_DEFAULTS.avatarEmoji}</span>
-      </div>
-      <div class="avatar-shoulders"></div>
+    <div class="avatar-emoji-wrap avatar-emoji-wrap--${variant}" style="--avatar-badge:${badgeTone}">
+      <span class="avatar-emoji" style="font-size:${emojiSize}">${emoji}</span>
     </div>`;
 }
 
