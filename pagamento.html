@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#2563EB">
+  <meta name="description" content="Saldo Fácil — Ative sua assinatura para liberar o acesso.">
+  <title>Saldo Fácil — Ativar acesso</title>
+
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" type="image/svg+xml" href="/assets/img/logo.svg?v=3">
+  <link rel="shortcut icon" href="/assets/img/logo.svg?v=3">
+  <link rel="stylesheet" href="/src/styles/main.css">
+</head>
+<body class="auth-page" id="billing-body">
+
+  <div class="auth-hero">
+    <div class="auth-logo">
+      <img src="/assets/img/logo.svg" alt="Logo Saldo Fácil" class="auth-logo-image">
+    </div>
+    <h1>Apoie o Saldo Fácil</h1>
+    <p>Se quiser, voce pode fazer uma doacao unica para apoiar o projeto. O acesso ao app continua livre.</p>
+  </div>
+
+  <div class="auth-card">
+    <div class="billing-card">
+      <div>
+        <span class="billing-status" id="billing-status">Doacao opcional</span>
+        <p class="billing-user" id="billing-user" style="margin-top:var(--sp-3)"></p>
+      </div>
+
+      <section class="billing-plan">
+        <div>
+          <p style="font-size:var(--fs-sm);text-transform:uppercase;letter-spacing:.08em;color:var(--c-text-2);font-weight:700">Doacao Unica</p>
+          <h2 style="margin:var(--sp-2) 0 var(--sp-3)">Apoie a evolucao do Saldo Fácil</h2>
+          <p style="color:var(--c-text-2)">Seu apoio ajuda a manter melhorias, novas funcoes e a infraestrutura do projeto.</p>
+        </div>
+
+        <div class="billing-plan-price">
+          <strong id="billing-price">R$ 4,99</strong>
+          <span style="color:var(--c-text-2);font-weight:600;margin-bottom:6px">apoio sugerido</span>
+        </div>
+
+        <ul class="billing-list">
+          <li>O aplicativo continua acessivel mesmo sem pagamento</li>
+          <li>A doacao ajuda a financiar novas melhorias</li>
+          <li>Voce pode contribuir uma vez, sem recorrencia</li>
+          <li>O valor e opcional e serve como apoio ao projeto</li>
+        </ul>
+      </section>
+
+      <div class="billing-actions">
+        <button class="btn btn-primary btn-full btn-lg" id="btn-open-checkout">
+          <span class="btn-text">Fazer doacao</span>
+        </button>
+        <button class="btn btn-outline btn-full" id="btn-back-to-app">Voltar para o aplicativo</button>
+        <button class="btn btn-ghost btn-full" id="btn-logout-billing">Sair desta conta</button>
+      </div>
+
+      <div class="billing-help">
+        <strong>Como funciona</strong><br>
+        <span id="billing-instructions">Esse pagamento funciona como uma doacao opcional para apoiar o projeto.</span>
+        <br><br>
+        Se voce quiser apoiar, use o link do Mercado Pago. Se preferir nao pagar agora, o aplicativo continua disponivel normalmente.
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toast-container"></div>
+
+  <script type="module" src="/src/pages/billing.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/service-worker.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>

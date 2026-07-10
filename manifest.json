@@ -10,16 +10,9 @@
   "theme_color": "#2563EB",
   "icons": [
     {
-      "src": "/public/icons/icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any maskable"
-    },
-    {
-      "src": "/public/icons/icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any maskable"
+      "src": "/assets/img/logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
     }
   ],
   "screenshots": [],
@@ -29,7 +22,7 @@
       "short_name": "Gasto",
       "description": "Adicionar novo gasto rapidamente",
       "url": "/app.html",
-      "icons": [{ "src": "/public/icons/icon-192.png", "sizes": "192x192" }]
+      "icons": [{ "src": "/assets/img/logo.svg", "sizes": "any", "type": "image/svg+xml" }]
     }
   ],
   "categories": ["finance", "productivity"],

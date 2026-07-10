@@ -1,0 +1,266 @@
+/* Premium Splash Screen - Saldo Facil */
+#splash-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 12000;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: #0f172a;
+  transition: opacity 520ms cubic-bezier(0.4, 0, 0.2, 1), transform 520ms cubic-bezier(0.4, 0, 0.2, 1);
+  will-change: opacity, transform;
+}
+
+#app-main {
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 480ms cubic-bezier(0.4, 0, 0.2, 1), transform 480ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+body.app-ready #app-main {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.splash-gradient {
+  position: absolute;
+  inset: -30%;
+  background: linear-gradient(130deg, #0f172a 0%, #132c5b 34%, #1e3a8a 68%, #2563eb 100%);
+  background-size: 230% 230%;
+  animation: splashGradientMove 12s ease-in-out infinite;
+  transform: translateZ(0);
+}
+
+.splash-glow {
+  position: absolute;
+  width: min(78vw, 430px);
+  aspect-ratio: 1;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(120, 182, 255, 0.48) 0%, rgba(51, 117, 255, 0.24) 36%, rgba(10, 29, 74, 0) 72%);
+  filter: blur(20px);
+  opacity: 0;
+  transform: scale(0.78);
+}
+
+.splash-content {
+  position: relative;
+  width: min(92vw, 420px);
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 28px 20px 34px;
+  text-align: center;
+}
+
+.splash-wallet-wrap {
+  position: relative;
+  width: min(82vw, 290px);
+  aspect-ratio: 1.28;
+  transform: scale(0.7);
+  opacity: 0;
+  will-change: transform, opacity;
+}
+
+.splash-logo-svg {
+  width: 100%;
+  height: 100%;
+  transform: translateZ(0);
+}
+
+#wallet-card {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0.95;
+}
+
+#wallet-body,
+#wallet-clasp {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+#wallet-sf {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  transform: scale(0.85);
+}
+
+.splash-shine {
+  position: absolute;
+  inset: 8% 20%;
+  background: linear-gradient(115deg, rgba(255, 255, 255, 0) 22%, rgba(255, 255, 255, 0.72) 50%, rgba(255, 255, 255, 0) 78%);
+  filter: blur(6px);
+  opacity: 0;
+  transform: translateX(-150%) rotate(15deg);
+  pointer-events: none;
+}
+
+.splash-brand {
+  margin-top: 4px;
+  font-size: clamp(2rem, 8.2vw, 3.4rem);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  color: #ffffff;
+  line-height: 1;
+  text-wrap: balance;
+}
+
+.splash-brand .char {
+  display: inline-block;
+  opacity: 0;
+  transform: translateY(8px) scale(0.86);
+}
+
+.splash-tagline {
+  margin-top: 3px;
+  font-size: clamp(0.7rem, 2.5vw, 0.95rem);
+  font-weight: 600;
+  letter-spacing: 0.24em;
+  color: rgba(224, 236, 255, 0.88);
+  opacity: 0;
+  transform: translateY(8px);
+}
+
+#splash-screen.splash-start .splash-glow {
+  /* Etapa 2: glow suave atras da logo */
+  animation: splashGlowIn 700ms cubic-bezier(0.16, 1, 0.3, 1) 300ms forwards;
+}
+
+#splash-screen.splash-start .splash-wallet-wrap {
+  /* Etapa 2 + 4: wallet entra com escala/opacidade e bounce discreto */
+  animation: walletReveal 620ms cubic-bezier(0.22, 0.9, 0.26, 1) 300ms forwards,
+             walletBounce 320ms cubic-bezier(0.34, 1.56, 0.64, 1) 1280ms forwards;
+}
+
+#splash-screen.splash-start #wallet-card {
+  /* Etapa 3: cartao desce para dentro da carteira */
+  animation: cardSlideIn 560ms cubic-bezier(0.22, 1, 0.36, 1) 920ms forwards;
+}
+
+#splash-screen.splash-start #wallet-sf {
+  /* Etapa 6: SF aparece com pop em escala */
+  animation: sfPop 320ms cubic-bezier(0.34, 1.56, 0.64, 1) 1830ms forwards;
+}
+
+#splash-screen.splash-start .splash-shine {
+  /* Etapa 5: brilho diagonal sobre a carteira */
+  animation: shinePass 520ms cubic-bezier(0.4, 0, 0.2, 1) 1540ms forwards;
+}
+
+#splash-screen.splash-start .splash-tagline {
+  /* Etapa 7: slogan aparece apos o nome */
+  animation: taglineIn 420ms cubic-bezier(0.16, 1, 0.3, 1) 2300ms forwards;
+}
+
+#splash-screen.splash-exit {
+  opacity: 0;
+  transform: translateY(-8px) scale(1.015);
+  pointer-events: none;
+}
+
+@keyframes splashGradientMove {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+@keyframes splashGlowIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.78);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes walletReveal {
+  0% {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes cardSlideIn {
+  0% {
+    transform: translateY(-46px) rotate(-13deg);
+  }
+  100% {
+    transform: translateY(0) rotate(-8deg);
+  }
+}
+
+@keyframes walletBounce {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.032); }
+  100% { transform: scale(1); }
+}
+
+@keyframes sfPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.84);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes shinePass {
+  0% {
+    opacity: 0;
+    transform: translateX(-150%) rotate(15deg);
+  }
+  25% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(165%) rotate(15deg);
+  }
+}
+
+@keyframes taglineIn {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 390px) {
+  .splash-content {
+    gap: 10px;
+    padding-top: 14px;
+  }
+
+  .splash-tagline {
+    letter-spacing: 0.2em;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #splash-screen,
+  #splash-screen * {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .splash-wallet-wrap,
+  #wallet-sf,
+  .splash-tagline,
+  .splash-brand .char {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}

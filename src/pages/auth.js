@@ -2,15 +2,19 @@
 // SALDO FÁCIL — Auth Page Controller
 // ================================================
 
-import { registerUser, loginUser, loginWithGoogle, resetPassword, observeAuth } from '../services/auth.service.js';
+import {
+  registerUser,
+  loginUser,
+  loginWithGoogle,
+  resetPassword,
+  observeAuth
+} from '../services/auth.service.js';
 import { showToast } from '../components/ui.js';
 
 // ─── Auth State Guard ────────────────────────────────
 observeAuth((user) => {
-  if (user) {
-    // Already logged in — go straight to app
-    window.location.replace('/app.html');
-  }
+  if (!user) return;
+  window.location.replace('/app.html');
 });
 
 // ─── Tab Switching ────────────────────────────────────
