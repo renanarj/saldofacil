@@ -7,6 +7,7 @@ import {
   collection,
   doc,
   addDoc,
+  setDoc,
   updateDoc,
   deleteDoc,
   getDocs,
@@ -14,6 +15,8 @@ import {
   query,
   where,
   orderBy,
+  arrayUnion,
+  arrayRemove,
   serverTimestamp,
   Timestamp
 } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
@@ -157,5 +160,30 @@ export async function getUserProfile(uid) {
 }
 
 export async function updateUserProfile(uid, data) {
-  await updateDoc(doc(db, 'users', uid), data);
+  await setDoc(doc(db, 'users', uid), { ...data, updatedAt: serverTimestamp() }, { merge: true });
+}
+
+export async function setUserNotificationsEnabled(uid, enabled) {
+  await setDoc(doc(db, 'users', uid), {
+    notificationsEnabled: !!enabled,
+    updatedAt: serverTimestamp()
+  }, { merge: true });
+}
+
+export async function addUserFcmToken(uid, token) {
+  if (!token) return;
+
+  await setDoc(doc(db, 'users', uid), {
+    fcmTokens: arrayUnion(token),
+    updatedAt: serverTimestamp()
+  }, { merge: true });
+}
+
+export async function removeUserFcmToken(uid, token) {
+  if (!token) return;
+
+  await setDoc(doc(db, 'users', uid), {
+    fcmTokens: arrayRemove(token),
+    updatedAt: serverTimestamp()
+  }, { merge: true });
 }

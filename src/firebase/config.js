@@ -19,6 +19,7 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, GoogleAuthProvider } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 import { getFirestore } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { getMessaging } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging.js';
 
 const firebaseConfig = {
   apiKey:            "AIzaSyD7P8vcLtLj61Fy8EZpB1SU9mg0zjZd2Gk",
@@ -33,6 +34,10 @@ const firebaseConfig = {
 const app      = initializeApp(firebaseConfig);
 export const auth     = getAuth(app);
 export const db       = getFirestore(app);
+export const messaging = getMessaging(app);
 export const googleProvider = new GoogleAuthProvider();
+
+// Defina a chave publica VAPID do Firebase Cloud Messaging para habilitar push web.
+export const webPushVapidKey = 'COLE_AQUI_SUA_CHAVE_VAPID_PUBLICA';
 
 export default app;

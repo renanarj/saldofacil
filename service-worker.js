@@ -3,7 +3,7 @@
 // Offline-first PWA caching strategy
 // ================================================
 
-const CACHE_VERSION = 'sf-v1';
+const CACHE_VERSION = 'sf-v9';
 const STATIC_CACHE  = `${CACHE_VERSION}-static`;
 const DYNAMIC_CACHE = `${CACHE_VERSION}-dynamic`;
 
@@ -12,14 +12,20 @@ const PRECACHE_ASSETS = [
   '/',
   '/index.html',
   '/app.html',
+  '/pagamento.html',
   '/manifest.json',
+  '/assets/css/splash.css',
+  '/assets/js/splash.js',
+  '/assets/img/logo.svg',
   '/src/styles/main.css',
   '/src/firebase/config.js',
   '/src/services/auth.service.js',
   '/src/services/firestore.service.js',
+  '/src/services/notification.service.js',
   '/src/components/ui.js',
   '/src/pages/auth.js',
   '/src/pages/app.js',
+  '/src/pages/billing.js',
   '/public/icons/icon-192.png',
   '/public/icons/icon-512.png'
 ];
@@ -115,3 +121,57 @@ async function networkFirst(request) {
     return new Response('Sem conexão com a internet.', { status: 503 });
   }
 }
+
+// ─── Notification Click Handler ───────────────────
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const targetUrl = event.notification?.data?.url || '/app.html';
+
+  if (event.action === 'open' || !event.action) {
+    // Open app and focus
+    event.waitUntil(
+      clients.matchAll({ type: 'window', includeUncontrolled: true }).then(windowClients => {
+        // Check if app is already open
+        for (const client of windowClients) {
+          if (client.url === new URL(targetUrl, self.location).href && 'focus' in client) {
+            return client.focus();
+          }
+        }
+        // If not open, open it
+        if (clients.openWindow) {
+          return clients.openWindow(targetUrl);
+        }
+      })
+    );
+  }
+});
+
+// ─── Push Handler (FCM/Web Push) ─────────────────
+self.addEventListener('push', (event) => {
+  if (!event.data) return;
+
+  let payload = {};
+  try {
+    payload = event.data.json();
+  } catch {
+    payload = { notification: { body: event.data.text() } };
+  }
+
+  const notification = payload.notification || {};
+  const title = notification.title || 'Saldo Facil';
+  const options = {
+    body: notification.body || 'Lembrete para registrar seus gastos de hoje.',
+    icon: notification.icon || '/public/icons/icon-192.png',
+    badge: notification.badge || '/public/icons/icon-192.png',
+    tag: notification.tag || payload.data?.tag || 'saldo-facil-reminder',
+    data: {
+      url: payload?.fcmOptions?.link || payload?.data?.url || '/app.html'
+    },
+    actions: [
+      { action: 'open', title: 'Abrir app' },
+      { action: 'close', title: 'Fechar' }
+    ]
+  };
+
+  event.waitUntil(self.registration.showNotification(title, options));
+});
