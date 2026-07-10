@@ -134,8 +134,14 @@ observeAuth(async (user) => {
   }
 
   currentUser = user;
-  await initApp();
-  revealDashboardAfterSplash();
+  try {
+    await initApp();
+  } catch (error) {
+    console.error('Erro ao inicializar o app:', error);
+    showToast('Falha ao carregar alguns dados do perfil.', 'warning');
+  } finally {
+    revealDashboardAfterSplash();
+  }
 });
 
 // ─── Init ────────────────────────────────────────────
@@ -144,7 +150,16 @@ async function initApp() {
   darkMode = localStorage.getItem('sf-dark') === 'true';
   applyTheme();
 
-  currentProfile = await getUserProfile(currentUser.uid);
+  currentProfile = null;
+  getUserProfile(currentUser.uid)
+    .then((profile) => {
+      if (!profile) return;
+      currentProfile = profile;
+      renderProfileSummary();
+    })
+    .catch((error) => {
+      console.error('Erro ao carregar perfil do usuário:', error);
+    });
   renderProfileSummary();
   renderProfileEditorOptions();
 
@@ -165,8 +180,12 @@ async function initApp() {
   buildCategoryGrid('expense');
 
   // Initialize notifications
-  await initNotifications(currentUser.uid);
-  setupNotificationHandler();
+  try {
+    await initNotifications(currentUser.uid);
+    setupNotificationHandler();
+  } catch (error) {
+    console.error('Erro ao inicializar notificações:', error);
+  }
 
   // Load data
   await Promise.all([loadDashboard(), loadGoals()]);
