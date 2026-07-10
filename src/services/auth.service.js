@@ -21,6 +21,51 @@ import {
 
 import { auth, db, googleProvider } from '../firebase/config.js';
 
+const DEFAULT_PLAN_STATUS = 'pending';
+const DEFAULT_PLAN_TYPE = 'premium_lifetime';
+
+function buildUserProfile(name, email) {
+  return {
+    name,
+    email,
+    avatarEmoji: '🧑',
+    avatarGender: 'neutral',
+    avatarSkinTone: 'medium',
+    avatarHairColor: 'brown',
+    avatarHairSize: 'medium',
+    planStatus: DEFAULT_PLAN_STATUS,
+    planType: DEFAULT_PLAN_TYPE,
+    accessUntil: null,
+    paymentProvider: 'manual_payment_link',
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp()
+  };
+}
+
+export function getNormalizedPlanStatus(profile) {
+  if (!profile) return DEFAULT_PLAN_STATUS;
+  return profile.planStatus || 'active';
+}
+
+function normalizeDate(value) {
+  if (!value) return null;
+  if (typeof value.toDate === 'function') return value.toDate();
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+}
+
+export function hasActiveAccess(profile) {
+  if (getNormalizedPlanStatus(profile) !== 'active') return false;
+  const accessUntil = normalizeDate(profile?.accessUntil);
+  if (!accessUntil) return true;
+  return accessUntil.getTime() > Date.now();
+}
+
+export async function getUserProfile(uid) {
+  const snap = await getDoc(doc(db, 'users', uid));
+  return snap.exists() ? snap.data() : null;
+}
+
 // ─── Register ──────────────────────────────────────
 export async function registerUser(name, email, password) {
   const credential = await createUserWithEmailAndPassword(auth, email, password);
@@ -30,11 +75,7 @@ export async function registerUser(name, email, password) {
   await updateProfile(user, { displayName: name });
 
   // Save user profile to Firestore
-  await setDoc(doc(db, 'users', user.uid), {
-    name,
-    email,
-    createdAt: serverTimestamp()
-  });
+  await setDoc(doc(db, 'users', user.uid), buildUserProfile(name, email));
 
   return user;
 }
@@ -54,11 +95,7 @@ export async function loginWithGoogle() {
   const userRef = doc(db, 'users', user.uid);
   const snap = await getDoc(userRef);
   if (!snap.exists()) {
-    await setDoc(userRef, {
-      name:      user.displayName || 'Usuário',
-      email:     user.email,
-      createdAt: serverTimestamp()
-    });
+    await setDoc(userRef, buildUserProfile(user.displayName || 'Usuário', user.email));
   }
 
   return user;

@@ -8,24 +8,68 @@
   <title>Saldo Fácil</title>
 
   <link rel="manifest" href="/manifest.json">
-  <link rel="apple-touch-icon" href="/public/icons/icon-192.png">
-  <link rel="icon" type="image/png" href="/public/icons/icon-192.png">
+  <link rel="icon" type="image/svg+xml" href="/assets/img/logo.svg?v=2">
+  <link rel="shortcut icon" href="/assets/img/logo.svg?v=2">
   <link rel="stylesheet" href="/src/styles/main.css">
+  <link rel="stylesheet" href="/assets/css/splash.css">
 
   <!-- Chart.js -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 </head>
 <body class="app-page" id="app-body">
 
-<!-- ═══════ LOADING SPLASH ═══════════════════════════ -->
-<div class="loading-overlay" id="loading-overlay">
-  <div class="loading-logo">💰 Saldo Fácil</div>
-  <div class="spinner"></div>
+<!-- ═══════ PREMIUM SPLASH SCREEN ═══════════════════ -->
+<div id="splash-screen" aria-hidden="true">
+  <div class="splash-gradient"></div>
+  <div class="splash-glow"></div>
+
+  <div class="splash-content">
+    <div class="splash-wallet-wrap">
+      <svg class="splash-logo-svg" viewBox="0 0 320 250" role="img" aria-label="Logo Saldo Facil" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="cardGradient" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#58C6FF"/>
+            <stop offset="100%" stop-color="#1D4ED8"/>
+          </linearGradient>
+          <linearGradient id="walletGradient" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#FFFFFF"/>
+            <stop offset="100%" stop-color="#E4ECFF"/>
+          </linearGradient>
+          <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+            <feDropShadow dx="0" dy="12" stdDeviation="8" flood-color="#0A1D4A" flood-opacity="0.35"/>
+          </filter>
+        </defs>
+
+        <g id="wallet-card">
+          <rect x="86" y="26" rx="20" ry="20" width="150" height="92" fill="url(#cardGradient)" transform="rotate(-8 161 72)"/>
+        </g>
+
+        <g id="wallet-body" filter="url(#shadow)">
+          <rect x="60" y="66" rx="28" ry="28" width="205" height="134" fill="url(#walletGradient)"/>
+          <rect x="70" y="82" rx="20" ry="20" width="185" height="106" fill="#F8FBFF" opacity="0.98"/>
+        </g>
+
+        <text id="wallet-sf" x="106" y="150" fill="#1D63EB" font-size="54" font-weight="800" letter-spacing="1">SF</text>
+
+        <g id="wallet-clasp">
+          <rect x="220" y="104" rx="16" ry="16" width="72" height="58" fill="#EAF1FF"/>
+          <circle cx="255" cy="133" r="14" fill="#1D63EB"/>
+        </g>
+      </svg>
+      <span class="splash-shine" aria-hidden="true"></span>
+    </div>
+
+    <h1 class="splash-brand" id="splash-brand">Saldo Fácil</h1>
+    <p class="splash-tagline">SEU DINHEIRO. SOB CONTROLE.</p>
+  </div>
 </div>
 
 <!-- ═══════ APP HEADER ═══════════════════════════════ -->
 <header class="app-header">
-  <div class="app-header-brand">💰 Saldo Fácil</div>
+  <div class="app-header-brand" aria-label="Saldo Fácil">
+    <img src="./assets/img/logo.svg" alt="Logo Saldo Fácil" class="app-header-logo" />
+    <span class="app-header-brand-text">Saldo Fácil</span>
+  </div>
   <div class="app-header-actions">
     <button class="btn-icon" id="btn-theme" title="Alternar tema" aria-label="Alternar tema">🌙</button>
     <button class="btn-icon" id="btn-notifications" title="Notificações" aria-label="Notificações">🔔</button>
@@ -108,6 +152,26 @@
       </div>
     </div>
 
+    <div class="dashboard-accum" id="dashboard-accum">
+      <div class="dashboard-accum-header">
+        <span>Resumo acumulado</span>
+      </div>
+      <div class="dashboard-accum-values">
+        <div class="dashboard-accum-item">
+          <span class="dashboard-accum-label">Saldo geral</span>
+          <span class="dashboard-accum-main" id="dash-accum-balance">R$ 0,00</span>
+        </div>
+        <div class="dashboard-accum-item">
+          <span class="dashboard-accum-label">Receitas</span>
+          <span id="dash-accum-income">R$ 0,00</span>
+        </div>
+        <div class="dashboard-accum-item">
+          <span class="dashboard-accum-label">Gastos</span>
+          <span id="dash-accum-expense">R$ 0,00</span>
+        </div>
+      </div>
+    </div>
+
   </section>
 
   <!-- ───── HISTORY SECTION ────────────────────────── -->
@@ -130,15 +194,31 @@
       <button class="filter-chip" data-filter="income">Receitas</button>
     </div>
 
+    <div class="history-search-wrap">
+      <input class="history-search-input" id="hist-search-input" type="search" placeholder="Buscar por descrição, categoria ou método (ex: mercado, pix)">
+    </div>
+
+    <div class="history-search-summary" id="hist-search-summary" style="display:none">
+      <span id="hist-search-count">0 resultados</span>
+      <strong id="hist-search-total">Gastos somados: R$ 0,00</strong>
+    </div>
+
     <!-- Summary bar -->
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-3);padding:var(--sp-4) var(--sp-5)">
-      <div class="card" style="padding:var(--sp-4);text-align:center">
-        <p style="font-size:var(--fs-xs);color:var(--c-text-2);font-weight:600;text-transform:uppercase;letter-spacing:.3px">Receitas</p>
-        <p style="font-size:var(--fs-lg);font-weight:800;color:var(--c-success)" id="hist-income-total">R$ 0,00</p>
+    <div class="history-summary-grid" id="hist-summary-grid">
+      <div class="card history-summary-card">
+        <p class="history-summary-label">Receitas</p>
+        <p class="history-summary-value history-summary-value-income" id="hist-income-total">R$ 0,00</p>
       </div>
-      <div class="card" style="padding:var(--sp-4);text-align:center">
-        <p style="font-size:var(--fs-xs);color:var(--c-text-2);font-weight:600;text-transform:uppercase;letter-spacing:.3px">Gastos</p>
-        <p style="font-size:var(--fs-lg);font-weight:800;color:var(--c-danger)" id="hist-expense-total">R$ 0,00</p>
+      <div class="card history-summary-card">
+        <p class="history-summary-label">Gastos</p>
+        <p class="history-summary-value history-summary-value-expense" id="hist-expense-total">R$ 0,00</p>
+      </div>
+    </div>
+
+    <div class="history-category-summary" id="hist-category-summary" style="display:none">
+      <div class="card history-summary-card history-category-summary-card">
+        <p class="history-summary-label" id="hist-category-label">Gastos na categoria</p>
+        <p class="history-summary-value history-summary-value-expense" id="hist-category-total">R$ 0,00</p>
       </div>
     </div>
 
@@ -182,22 +262,40 @@
       <button class="chart-tab active" data-chart="by-category">Por categoria</button>
       <button class="chart-tab" data-chart="monthly">Evolução mensal</button>
       <button class="chart-tab" data-chart="income-vs-expense">Receitas vs Gastos</button>
+      <button class="chart-tab" data-chart="by-payment-method">Por método 💳</button>
     </div>
 
     <!-- Chart area -->
-    <div style="padding:0 var(--sp-5)">
-      <div class="card" style="padding:var(--sp-5)">
+    <div class="reports-content">
+      <div class="card reports-card" id="reports-chart-card">
         <div class="chart-container">
           <canvas id="main-chart"></canvas>
         </div>
       </div>
 
       <!-- Category breakdown -->
-      <div class="card" style="margin-top:var(--sp-4)">
+      <div class="card reports-card reports-card-tight">
         <div class="card-header">
           <h3 class="card-title">Detalhamento</h3>
         </div>
         <div id="chart-breakdown"></div>
+      </div>
+
+      <div class="card reports-card reports-card-tight">
+        <div class="card-header">
+          <h3 class="card-title">Buscar gastos por nome</h3>
+        </div>
+
+        <div class="reports-search-wrap">
+          <input class="history-search-input" id="rep-search-input" type="search" placeholder="Ex: almoço, renan">
+        </div>
+
+        <div class="history-search-summary" id="rep-search-summary" style="display:none">
+          <span id="rep-search-count">0 resultado(s)</span>
+          <strong id="rep-search-total">Total: R$ 0,00</strong>
+        </div>
+
+        <div id="rep-search-results" class="reports-search-results"></div>
       </div>
     </div>
 
@@ -215,6 +313,18 @@
 
     <!-- Settings Menu -->
     <div style="margin-top:var(--sp-5)">
+
+      <div class="settings-section">
+        <p class="settings-section-title">Perfil</p>
+        <div class="settings-item" id="btn-edit-profile">
+          <div class="settings-icon" style="background:var(--c-primary-faint)">🪪</div>
+          <div class="settings-item-info">
+            <div class="settings-item-title">Editar perfil</div>
+            <div class="settings-item-desc">Mude seu nome e personalize seu avatar</div>
+          </div>
+          <span class="settings-arrow">›</span>
+        </div>
+      </div>
 
       <div class="settings-section">
         <p class="settings-section-title">Financeiro</p>
@@ -248,10 +358,29 @@
             <span class="toggle-slider"></span>
           </label>
         </div>
+        <div class="settings-item">
+          <div class="settings-icon" style="background:#FEF3C7">🔔</div>
+          <div class="settings-item-info">
+            <div class="settings-item-title">Notificações matinais</div>
+            <div class="settings-item-desc" style="font-size:var(--fs-xs);color:var(--c-text-3)">Lembrete às 8 da manhã</div>
+          </div>
+          <label class="toggle-switch" aria-label="Notificações matinais">
+            <input type="checkbox" id="toggle-notifications">
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
       </div>
 
       <div class="settings-section">
         <p class="settings-section-title">Conta</p>
+        <div class="settings-item" id="btn-support-project">
+          <div class="settings-icon" style="background:var(--c-success-faint, #DCFCE7)">💙</div>
+          <div class="settings-item-info">
+            <div class="settings-item-title">Apoiar o projeto</div>
+            <div class="settings-item-desc">Faça uma doação opcional pelo Mercado Pago</div>
+          </div>
+          <span class="settings-arrow">›</span>
+        </div>
         <div class="settings-item" id="btn-logout">
           <div class="settings-icon" style="background:var(--c-danger-faint)">🚪</div>
           <div class="settings-item-info">
@@ -299,6 +428,55 @@
   </section>
 
 </main>
+
+<!-- ═══════ PROFILE EDIT MODAL ══════════════════════ -->
+<div class="modal-overlay" id="modal-profile" role="dialog" aria-modal="true" aria-labelledby="modal-profile-title">
+  <div class="modal-sheet profile-modal-sheet">
+    <div class="modal-handle"></div>
+    <button class="modal-close" id="modal-profile-close" aria-label="Fechar">✕</button>
+    <h2 class="modal-title" id="modal-profile-title">Editar perfil</h2>
+    <p class="modal-subtitle">Escolha um emoji e ajuste o visual do seu avatar.</p>
+
+    <div class="profile-editor-preview">
+      <div class="profile-avatar profile-avatar-large" id="profile-avatar-preview">🧑</div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="profile-name-input">Nome</label>
+      <input class="form-input" id="profile-name-input" type="text" maxlength="50" autocomplete="name" placeholder="Seu nome">
+    </div>
+
+    <div class="avatar-option-section">
+      <div class="avatar-option-label">Emojis de pessoa</div>
+      <div class="avatar-option-grid" id="avatar-base-options"></div>
+    </div>
+
+    <div class="avatar-option-section">
+      <div class="avatar-option-label">Gênero</div>
+      <div class="avatar-chip-row" id="avatar-gender-options"></div>
+    </div>
+
+    <div class="avatar-option-section">
+      <div class="avatar-option-label">Tom de pele</div>
+      <div class="avatar-swatch-row" id="avatar-skin-options"></div>
+    </div>
+
+    <div class="avatar-option-section">
+      <div class="avatar-option-label">Cor do cabelo</div>
+      <div class="avatar-swatch-row" id="avatar-hair-options"></div>
+    </div>
+
+    <div class="avatar-option-section">
+      <div class="avatar-option-label">Tamanho do cabelo</div>
+      <div class="avatar-chip-row" id="avatar-hair-size-options"></div>
+    </div>
+
+    <div class="profile-modal-actions">
+      <button class="btn btn-outline btn-full" id="btn-profile-cancel">Cancelar</button>
+      <button class="btn btn-primary btn-full" id="btn-profile-save">Salvar perfil</button>
+    </div>
+  </div>
+</div>
 
 <!-- ═══════ FAB ═══════════════════════════════════════ -->
 <button class="fab" id="fab-add" aria-label="Registrar transação">＋</button>
@@ -362,6 +540,12 @@
              placeholder="Ex: Almoço no trabalho" maxlength="100">
     </div>
 
+    <div class="form-group" style="margin-bottom:var(--sp-4)">
+      <label class="form-label" for="tx-person">Com quem? (opcional)</label>
+      <input class="form-input" type="text" id="tx-person"
+             placeholder="Ex: Renan, João, Maria" maxlength="60">
+    </div>
+
     <!-- Date -->
     <div class="form-group" style="margin-bottom:var(--sp-5)">
       <label class="form-label" for="tx-date">Data</label>
@@ -372,6 +556,14 @@
     <div class="form-group">
       <label class="form-label">Categoria</label>
       <div class="category-grid" id="category-grid">
+        <!-- Injected by JS -->
+      </div>
+    </div>
+
+    <!-- Payment Method (only for expenses) -->
+    <div class="form-group" id="payment-method-group" style="display:none">
+      <label class="form-label">Como você gastou?</label>
+      <div class="payment-method-grid" id="payment-method-grid">
         <!-- Injected by JS -->
       </div>
     </div>
@@ -524,6 +716,7 @@
 <!-- ═══════ TOAST CONTAINER ══════════════════════════ -->
 <div class="toast-container" id="toast-container"></div>
 
+<script src="/assets/js/splash.js" defer></script>
 <script type="module" src="/src/pages/app.js"></script>
 <script>
   // Register Service Worker (PWA)

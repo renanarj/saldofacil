@@ -9,6 +9,7 @@ import {
   addCard, updateCard, deleteCard, getCards,
   addFixedBill, updateFixedBill, deleteFixedBill, getFixedBills
 } from '../services/firestore.service.js';
+import { getUserProfile, updateUserProfile } from '../services/firestore.service.js';
 import {
   showToast, openModal, closeModal, closeAllModals, confirmDialog,
   formatCurrency, formatDate, formatDateInput, formatDateShort, monthLabel
@@ -18,6 +19,7 @@ import {
   initNotifications, setupNotificationHandler
 } from '../services/notification.service.js';
 import { Timestamp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { updateProfile as updateAuthProfile } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
 
 // ─── Categories ──────────────────────────────────────
 const EXPENSE_CATEGORIES = [
@@ -51,23 +53,78 @@ const PAYMENT_METHODS = [
   { id: 'cash',   emoji: '💵', label: 'Dinheiro' }
 ];
 
+const PROFILE_AVATAR_PRESETS = [
+  { emoji: '🧑', label: 'Pessoa', avatarGender: 'neutral', avatarSkinTone: 'medium', avatarHairColor: 'brown', avatarHairSize: 'medium' },
+  { emoji: '👨', label: 'Homem', avatarGender: 'male', avatarSkinTone: 'medium', avatarHairColor: 'black', avatarHairSize: 'short' },
+  { emoji: '👩', label: 'Mulher', avatarGender: 'female', avatarSkinTone: 'light', avatarHairColor: 'brown', avatarHairSize: 'long' },
+  { emoji: '🧔', label: 'Barba', avatarGender: 'male', avatarSkinTone: 'medium', avatarHairColor: 'brown', avatarHairSize: 'medium' },
+  { emoji: '👨‍🦱', label: 'Cacheado', avatarGender: 'male', avatarSkinTone: 'olive', avatarHairColor: 'brown', avatarHairSize: 'medium' },
+  { emoji: '👩‍🦱', label: 'Cacheada', avatarGender: 'female', avatarSkinTone: 'light', avatarHairColor: 'blonde', avatarHairSize: 'medium' },
+  { emoji: '👨‍🦲', label: 'Careca', avatarGender: 'male', avatarSkinTone: 'deep', avatarHairColor: 'gray', avatarHairSize: 'bald' },
+  { emoji: '👩‍🦳', label: 'Grisalha', avatarGender: 'female', avatarSkinTone: 'medium', avatarHairColor: 'gray', avatarHairSize: 'long' }
+];
+
+const PROFILE_GENDERS = [
+  { id: 'neutral', label: 'Neutro' },
+  { id: 'male', label: 'Homem' },
+  { id: 'female', label: 'Mulher' }
+];
+
+const PROFILE_SKIN_TONES = [
+  { id: 'light', label: 'Clara', value: '#F7DCC8' },
+  { id: 'medium', label: 'Média', value: '#E2AE84' },
+  { id: 'olive', label: 'Oliva', value: '#C98D63' },
+  { id: 'brown', label: 'Morena', value: '#8B5E3C' },
+  { id: 'deep', label: 'Escura', value: '#5C3926' }
+];
+
+const PROFILE_HAIR_COLORS = [
+  { id: 'black', label: 'Preto', value: '#1F2937' },
+  { id: 'brown', label: 'Castanho', value: '#6B4423' },
+  { id: 'blonde', label: 'Loiro', value: '#D6A84F' },
+  { id: 'red', label: 'Ruivo', value: '#B45309' },
+  { id: 'gray', label: 'Grisalho', value: '#9CA3AF' }
+];
+
+const PROFILE_HAIR_SIZES = [
+  { id: 'short', label: 'Curto' },
+  { id: 'medium', label: 'Médio' },
+  { id: 'long', label: 'Longo' },
+  { id: 'bald', label: 'Careca' }
+];
+
+const PROFILE_DEFAULTS = {
+  avatarEmoji: '🧑',
+  avatarGender: 'neutral',
+  avatarSkinTone: 'medium',
+  avatarHairColor: 'brown',
+  avatarHairSize: 'medium'
+};
+
 // ─── App State ───────────────────────────────────────
 let currentUser = null;
+let currentProfile = null;
 let currentSection = 'dashboard';
 let balanceVisible = true;
 let darkMode = false;
+let profileDraft = null;
 
 // Transactions
 let allTransactions = [];
 let historyMonth = new Date().getMonth() + 1;
 let historyYear  = new Date().getFullYear();
 let histFilter   = 'all';
+let histSearch   = '';
+let histCategoryFilter = '';
+let histCategoryLabel = '';
 
 // Reports
 let repMonth = new Date().getMonth() + 1;
 let repYear  = new Date().getFullYear();
 let mainChart = null;
 let currentChartType = 'by-category';
+let repSearch = '';
+let reportsMonthTransactions = [];
 
 // ─── Auth Guard ──────────────────────────────────────
 observeAuth(async (user) => {
@@ -75,9 +132,10 @@ observeAuth(async (user) => {
     window.location.replace('/index.html');
     return;
   }
+
   currentUser = user;
   await initApp();
-  hideLoadingOverlay();
+  revealDashboardAfterSplash();
 });
 
 // ─── Init ────────────────────────────────────────────
@@ -86,12 +144,9 @@ async function initApp() {
   darkMode = localStorage.getItem('sf-dark') === 'true';
   applyTheme();
 
-  // Populate UI with user info
-  const name = currentUser.displayName || 'Usuário';
-  document.getElementById('user-greeting').textContent = name.split(' ')[0];
-  document.getElementById('profile-name').textContent  = name;
-  document.getElementById('profile-email').textContent = currentUser.email || '';
-  document.getElementById('profile-avatar').textContent = name.charAt(0).toUpperCase();
+  currentProfile = await getUserProfile(currentUser.uid);
+  renderProfileSummary();
+  renderProfileEditorOptions();
 
   // Set current month label
   document.getElementById('dash-month-label').textContent = monthLabel(historyYear, historyMonth);
@@ -110,19 +165,197 @@ async function initApp() {
   buildCategoryGrid('expense');
 
   // Initialize notifications
-  initNotifications();
+  await initNotifications(currentUser.uid);
   setupNotificationHandler();
 
   // Load data
   await Promise.all([loadDashboard(), loadGoals()]);
 }
 
-function hideLoadingOverlay() {
-  const overlay = document.getElementById('loading-overlay');
-  if (overlay) {
-    overlay.classList.add('fade-out');
-    overlay.addEventListener('animationend', () => overlay.remove(), { once: true });
+function revealDashboardAfterSplash() {
+  if (typeof window.dismissSplashScreen === 'function') {
+    window.dismissSplashScreen();
+    return;
   }
+
+  // Fallback para garantir uso sem splash.js carregado.
+  const splash = document.getElementById('splash-screen');
+  if (splash) splash.remove();
+  document.body.classList.add('app-ready');
+}
+
+function getProfileState() {
+  return {
+    name: currentProfile?.name || currentUser.displayName || 'Usuário',
+    email: currentProfile?.email || currentUser.email || '',
+    avatarEmoji: currentProfile?.avatarEmoji || PROFILE_DEFAULTS.avatarEmoji,
+    avatarGender: currentProfile?.avatarGender || PROFILE_DEFAULTS.avatarGender,
+    avatarSkinTone: currentProfile?.avatarSkinTone || PROFILE_DEFAULTS.avatarSkinTone,
+    avatarHairColor: currentProfile?.avatarHairColor || PROFILE_DEFAULTS.avatarHairColor,
+    avatarHairSize: currentProfile?.avatarHairSize || PROFILE_DEFAULTS.avatarHairSize
+  };
+}
+
+function getSkinToneValue(id) {
+  return PROFILE_SKIN_TONES.find(item => item.id === id)?.value || PROFILE_SKIN_TONES[1].value;
+}
+
+function getHairColorValue(id) {
+  return PROFILE_HAIR_COLORS.find(item => item.id === id)?.value || PROFILE_HAIR_COLORS[1].value;
+}
+
+function getHairHeight(id) {
+  const sizes = {
+    short: '18px',
+    medium: '30px',
+    long: '44px',
+    bald: '0px'
+  };
+  return sizes[id] || sizes.medium;
+}
+
+function renderAvatarMarkup(profile, variant = 'banner') {
+  const skinTone = getSkinToneValue(profile.avatarSkinTone);
+  const hairColor = getHairColorValue(profile.avatarHairColor);
+  const hairSize = profile.avatarHairSize || PROFILE_DEFAULTS.avatarHairSize;
+  const emojiSize = variant === 'editor' ? '42px' : '28px';
+
+  return `
+    <div class="avatar-figure avatar-figure--${variant}" data-gender="${profile.avatarGender}" data-hair-size="${hairSize}" style="--avatar-skin:${skinTone};--avatar-hair:${hairColor};--avatar-hair-height:${getHairHeight(hairSize)};--avatar-emoji-size:${emojiSize}">
+      <div class="avatar-hair"></div>
+      <div class="avatar-face">
+        <span class="avatar-emoji">${profile.avatarEmoji || PROFILE_DEFAULTS.avatarEmoji}</span>
+      </div>
+      <div class="avatar-shoulders"></div>
+    </div>`;
+}
+
+function renderProfileSummary() {
+  const profile = getProfileState();
+  document.getElementById('user-greeting').textContent = profile.name.split(' ')[0];
+  document.getElementById('profile-name').textContent = profile.name;
+  document.getElementById('profile-email').textContent = profile.email;
+  document.getElementById('profile-avatar').innerHTML = renderAvatarMarkup(profile, 'banner');
+}
+
+function renderProfileEditorOptions() {
+  const baseContainer = document.getElementById('avatar-base-options');
+  const genderContainer = document.getElementById('avatar-gender-options');
+  const skinContainer = document.getElementById('avatar-skin-options');
+  const hairContainer = document.getElementById('avatar-hair-options');
+  const sizeContainer = document.getElementById('avatar-hair-size-options');
+
+  if (baseContainer && !baseContainer.dataset.ready) {
+    baseContainer.innerHTML = PROFILE_AVATAR_PRESETS.map(item => `
+      <button class="avatar-option-btn" type="button" data-avatar-field="avatarEmoji" data-avatar-value="${item.emoji}" data-avatar-gender="${item.avatarGender}" data-avatar-skin-tone="${item.avatarSkinTone}" data-avatar-hair-color="${item.avatarHairColor}" data-avatar-hair-size="${item.avatarHairSize}" aria-label="${item.label}">
+        <span class="avatar-option-emoji">${item.emoji}</span>
+        <span class="avatar-option-text">${item.label}</span>
+      </button>
+    `).join('');
+    baseContainer.dataset.ready = 'true';
+  }
+
+  if (genderContainer && !genderContainer.dataset.ready) {
+    genderContainer.innerHTML = PROFILE_GENDERS.map(item => `
+      <button class="avatar-chip-btn" type="button" data-avatar-field="avatarGender" data-avatar-value="${item.id}">${item.label}</button>
+    `).join('');
+    genderContainer.dataset.ready = 'true';
+  }
+
+  if (skinContainer && !skinContainer.dataset.ready) {
+    skinContainer.innerHTML = PROFILE_SKIN_TONES.map(item => `
+      <button class="avatar-swatch-btn" type="button" data-avatar-field="avatarSkinTone" data-avatar-value="${item.id}" aria-label="${item.label}" title="${item.label}" style="--swatch-color:${item.value}"></button>
+    `).join('');
+    skinContainer.dataset.ready = 'true';
+  }
+
+  if (hairContainer && !hairContainer.dataset.ready) {
+    hairContainer.innerHTML = PROFILE_HAIR_COLORS.map(item => `
+      <button class="avatar-swatch-btn" type="button" data-avatar-field="avatarHairColor" data-avatar-value="${item.id}" aria-label="${item.label}" title="${item.label}" style="--swatch-color:${item.value}"></button>
+    `).join('');
+    hairContainer.dataset.ready = 'true';
+  }
+
+  if (sizeContainer && !sizeContainer.dataset.ready) {
+    sizeContainer.innerHTML = PROFILE_HAIR_SIZES.map(item => `
+      <button class="avatar-chip-btn" type="button" data-avatar-field="avatarHairSize" data-avatar-value="${item.id}">${item.label}</button>
+    `).join('');
+    sizeContainer.dataset.ready = 'true';
+  }
+
+  [baseContainer, genderContainer, skinContainer, hairContainer, sizeContainer].forEach(container => {
+    if (!container || container.dataset.bound) return;
+    container.addEventListener('click', (event) => {
+      const button = event.target.closest('button[data-avatar-field]');
+      if (!button || !profileDraft) return;
+      const nextProfile = { ...profileDraft, [button.dataset.avatarField]: button.dataset.avatarValue };
+      Object.entries(button.dataset).forEach(([key, value]) => {
+        if (key === 'avatarField' || key === 'avatarValue') return;
+        if (key in nextProfile) nextProfile[key] = value;
+      });
+      profileDraft = nextProfile;
+      syncProfileEditor();
+    });
+    container.dataset.bound = 'true';
+  });
+}
+
+function syncProfileEditor() {
+  const preview = document.getElementById('profile-avatar-preview');
+  const nameInput = document.getElementById('profile-name-input');
+  if (!profileDraft || !preview || !nameInput) return;
+
+  nameInput.value = profileDraft.name;
+  preview.innerHTML = renderAvatarMarkup(profileDraft, 'editor');
+
+  document.querySelectorAll('[data-avatar-field]').forEach(button => {
+    const matches = button.dataset.avatarField === 'avatarEmoji'
+      ? button.dataset.avatarValue === profileDraft.avatarEmoji
+      : button.dataset.avatarValue === profileDraft[button.dataset.avatarField];
+    button.classList.toggle('active', matches);
+  });
+}
+
+function openProfileEditor() {
+  profileDraft = getProfileState();
+  syncProfileEditor();
+  openModal('modal-profile');
+}
+
+async function saveProfileEditor() {
+  if (!profileDraft) return;
+
+  const nameInput = document.getElementById('profile-name-input');
+  const name = nameInput.value.trim();
+  if (!name) {
+    showToast('Digite um nome para o perfil.', 'warning');
+    nameInput.focus();
+    return;
+  }
+
+  const nextProfile = {
+    name,
+    email: currentUser.email || '',
+    avatarEmoji: profileDraft.avatarEmoji,
+    avatarGender: profileDraft.avatarGender,
+    avatarSkinTone: profileDraft.avatarSkinTone,
+    avatarHairColor: profileDraft.avatarHairColor,
+    avatarHairSize: profileDraft.avatarHairSize
+  };
+
+  await Promise.all([
+    updateAuthProfile(currentUser, { displayName: name }),
+    updateUserProfile(currentUser.uid, nextProfile)
+  ]);
+
+  currentProfile = {
+    ...(currentProfile || {}),
+    ...nextProfile
+  };
+  currentUser.displayName = name;
+  renderProfileSummary();
+  closeModal('modal-profile');
+  showToast('Perfil atualizado com sucesso.', 'success');
 }
 
 // ═══════════════════════════════════════════════════
@@ -212,15 +445,19 @@ function updateDashboardStats() {
 
   const income  = monthTx.filter(t => t.type === 'income').reduce((s, t) => s + t.value, 0);
   const expense = monthTx.filter(t => t.type === 'expense').reduce((s, t) => s + t.value, 0);
-  const balance = allTransactions.reduce((s, t) => t.type === 'income' ? s + t.value : s - t.value, 0);
+  const balance = monthTx.reduce((s, t) => t.type === 'income' ? s + t.value : s - t.value, 0);
   const net     = income - expense;
+  const accumIncome = allTransactions.filter(t => t.type === 'income').reduce((s, t) => s + t.value, 0);
+  const accumExpense = allTransactions.filter(t => t.type === 'expense').reduce((s, t) => s + t.value, 0);
+  const accumBalance = accumIncome - accumExpense;
 
-  const balanceEl = document.getElementById('balance-amount');
-  balanceEl.textContent = balanceVisible ? formatCurrency(balance) : '••••••';
-  balanceEl.classList.toggle('negative', net < 0);
+  document.getElementById('balance-amount').textContent = balanceVisible ? formatCurrency(balance) : '••••••';
   document.getElementById('dash-income').textContent    = formatCurrencyShort(income);
   document.getElementById('dash-expense').textContent   = formatCurrencyShort(expense);
   document.getElementById('dash-net').textContent       = formatCurrencyShort(net);
+  document.getElementById('dash-accum-balance').textContent = balanceVisible ? formatCurrency(accumBalance) : '••••••';
+  document.getElementById('dash-accum-income').textContent  = formatCurrencyShort(accumIncome);
+  document.getElementById('dash-accum-expense').textContent = formatCurrencyShort(accumExpense);
 }
 
 function formatCurrencyShort(v) {
@@ -230,7 +467,12 @@ function formatCurrencyShort(v) {
 
 function renderRecentTransactions() {
   const container = document.getElementById('recent-transactions');
-  const recent = allTransactions.slice(0, 5);
+  const now = new Date();
+  const monthTx = allTransactions.filter(tx => {
+    const d = tx.date instanceof Timestamp ? tx.date.toDate() : new Date(tx.date);
+    return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
+  });
+  const recent = monthTx.slice(0, 5);
 
   if (recent.length === 0) {
     container.innerHTML = `
@@ -251,6 +493,7 @@ function renderTransactionItem(tx) {
   const date = tx.date instanceof Timestamp ? tx.date.toDate() : new Date(tx.date);
   const sign = tx.type === 'income' ? '+' : '-';
   const cls  = tx.type === 'income' ? 'income' : 'expense';
+  const person = tx.person || '';
   
   // Get payment method info for expenses
   const paymentMethod = tx.type === 'expense' && tx.paymentMethod 
@@ -263,6 +506,7 @@ function renderTransactionItem(tx) {
       <div class="transaction-info">
         <div class="transaction-category">${cat.label}</div>
         <div class="transaction-desc">${tx.description || ''}</div>
+        ${person ? `<div class="transaction-person">👤 ${person}</div>` : ''}
         ${paymentMethod ? `<div class="transaction-payment-method">${paymentMethod.emoji} ${paymentMethod.label}</div>` : ''}
       </div>
       <div class="transaction-right">
@@ -311,7 +555,7 @@ function generateInsights() {
   const incomes  = thisMonth.filter(t => t.type === 'income');
   const totalExp = expenses.reduce((s, t) => s + t.value, 0);
   const totalInc = incomes.reduce((s, t) => s + t.value, 0);
-  const balance  = allTransactions.reduce((s, t) => t.type === 'income' ? s + t.value : s - t.value, 0);
+  const balance  = thisMonth.reduce((s, t) => t.type === 'income' ? s + t.value : s - t.value, 0);
 
   // Days left
   const daysLeft   = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() - now.getDate();
@@ -387,6 +631,7 @@ function openTransactionModal(type = 'expense', txData = null) {
   // Set values
   document.getElementById('tx-value').value       = txData?.value || '';
   document.getElementById('tx-description').value = txData?.description || '';
+  document.getElementById('tx-person').value      = txData?.person || '';
   document.getElementById('tx-date').value        = txData
     ? formatDateInput(txData.date instanceof Timestamp ? txData.date.toDate() : new Date(txData.date))
     : formatDateInput(new Date());
@@ -475,6 +720,7 @@ function buildPaymentMethodGrid(selected = 'pix') {
 document.getElementById('btn-save-tx').addEventListener('click', async () => {
   const value = parseFloat(document.getElementById('tx-value').value);
   const description = document.getElementById('tx-description').value.trim();
+  const person = document.getElementById('tx-person').value.trim();
   const dateStr = document.getElementById('tx-date').value;
   const btn = document.getElementById('btn-save-tx');
 
@@ -502,6 +748,7 @@ document.getElementById('btn-save-tx').addEventListener('click', async () => {
       value, 
       category: selectedCategory, 
       description, 
+      person,
       date,
       ...(selectedType === 'expense' && { paymentMethod: selectedPaymentMethod })
     };
@@ -537,20 +784,73 @@ async function loadHistory() {
     const txs = await getTransactionsByMonth(currentUser.uid, historyYear, historyMonth);
     renderHistoryList(txs);
 
-    // Update totals
-    const income  = txs.filter(t => t.type === 'income').reduce((s, t) => s + t.value, 0);
-    const expense = txs.filter(t => t.type === 'expense').reduce((s, t) => s + t.value, 0);
-    document.getElementById('hist-income-total').textContent  = formatCurrency(income);
-    document.getElementById('hist-expense-total').textContent = formatCurrency(expense);
+    const summaryGrid = document.getElementById('hist-summary-grid');
+    const categorySummary = document.getElementById('hist-category-summary');
+
+    if (histCategoryFilter) {
+      const defaultLabel = EXPENSE_CATEGORIES.find(c => c.id === histCategoryFilter)?.label || histCategoryFilter;
+      const categoryLabel = histCategoryLabel || defaultLabel;
+      const categoryTotal = txs
+        .filter(t => t.type === 'expense' && t.category === histCategoryFilter)
+        .reduce((sum, t) => sum + t.value, 0);
+
+      document.getElementById('hist-category-label').textContent = `Gastos em ${categoryLabel}`;
+      document.getElementById('hist-category-total').textContent = formatCurrency(categoryTotal);
+      if (summaryGrid) summaryGrid.style.display = 'none';
+      if (categorySummary) categorySummary.style.display = 'block';
+    } else {
+      // Update totals (general mode)
+      const income  = txs.filter(t => t.type === 'income').reduce((s, t) => s + t.value, 0);
+      const expense = txs.filter(t => t.type === 'expense').reduce((s, t) => s + t.value, 0);
+      document.getElementById('hist-income-total').textContent  = formatCurrency(income);
+      document.getElementById('hist-expense-total').textContent = formatCurrency(expense);
+      if (summaryGrid) summaryGrid.style.display = 'grid';
+      if (categorySummary) categorySummary.style.display = 'none';
+    }
+
     document.getElementById('hist-month-display').textContent = monthLabel(historyYear, historyMonth);
   } catch (err) {
     console.error('Error loading history:', err);
   }
 }
 
+function historyMatchesSearch(tx, search) {
+  if (!search) return true;
+
+  const term = search.toLowerCase();
+  const cats = tx.type === 'income' ? INCOME_CATEGORIES : EXPENSE_CATEGORIES;
+  const categoryLabel = cats.find(c => c.id === tx.category)?.label || tx.category || '';
+  const paymentLabel = PAYMENT_METHODS.find(m => m.id === tx.paymentMethod)?.label || '';
+  const description = tx.description || '';
+  const person = tx.person || '';
+
+  return (
+    description.toLowerCase().includes(term) ||
+    person.toLowerCase().includes(term) ||
+    categoryLabel.toLowerCase().includes(term) ||
+    paymentLabel.toLowerCase().includes(term)
+  );
+}
+
 function renderHistoryList(txs) {
   const container = document.getElementById('history-list');
-  const filtered  = histFilter === 'all' ? txs : txs.filter(t => t.type === histFilter);
+  const byType = histFilter === 'all' ? txs : txs.filter(t => t.type === histFilter);
+  const byCategory = histCategoryFilter
+    ? byType.filter(t => t.category === histCategoryFilter)
+    : byType;
+  const filtered = byCategory.filter(t => historyMatchesSearch(t, histSearch));
+
+  const searchSummary = document.getElementById('hist-search-summary');
+  if (histSearch.trim()) {
+    const totalExpenses = filtered
+      .filter(t => t.type === 'expense')
+      .reduce((sum, t) => sum + t.value, 0);
+    document.getElementById('hist-search-count').textContent = `${filtered.length} resultado(s)`;
+    document.getElementById('hist-search-total').textContent = `Gastos somados: ${formatCurrency(totalExpenses)}`;
+    searchSummary.style.display = 'flex';
+  } else {
+    searchSummary.style.display = 'none';
+  }
 
   if (filtered.length === 0) {
     container.innerHTML = `
@@ -626,13 +926,13 @@ async function editTransaction(id, txList) {
 
 // Month navigation — History
 document.getElementById('hist-prev-month').addEventListener('click', () => {
-  if (histMonth === 1) { histMonth = 12; histYear--; }
-  else histMonth--;
+  if (historyMonth === 1) { historyMonth = 12; historyYear--; }
+  else historyMonth--;
   loadHistory();
 });
 document.getElementById('hist-next-month').addEventListener('click', () => {
-  if (histMonth === 12) { histMonth = 1; histYear++; }
-  else histMonth++;
+  if (historyMonth === 12) { historyMonth = 1; historyYear++; }
+  else historyMonth++;
   loadHistory();
 });
 
@@ -642,8 +942,15 @@ document.querySelectorAll('#hist-filter-bar .filter-chip').forEach(chip => {
     document.querySelectorAll('#hist-filter-bar .filter-chip').forEach(c => c.classList.remove('active'));
     chip.classList.add('active');
     histFilter = chip.dataset.filter;
+    histCategoryFilter = '';
+    histCategoryLabel = '';
     loadHistory();
   });
+});
+
+document.getElementById('hist-search-input').addEventListener('input', (e) => {
+  histSearch = e.target.value.trim();
+  loadHistory();
 });
 
 // ═══════════════════════════════════════════════════
@@ -785,21 +1092,110 @@ function renderGoalsList() {
 async function loadReports() {
   try {
     const txs = await getTransactionsByMonth(currentUser.uid, repYear, repMonth);
+    reportsMonthTransactions = txs;
     document.getElementById('rep-month-display').textContent = monthLabel(repYear, repMonth);
+    const repSearchInput = document.getElementById('rep-search-input');
+    if (repSearchInput && repSearchInput.value !== repSearch) repSearchInput.value = repSearch;
     renderChart(txs, currentChartType);
+    renderReportSearchResults(txs);
   } catch (err) {
     console.error('Error loading reports:', err);
   }
 }
 
+function reportMatchesSearch(tx, search) {
+  if (!search) return true;
+  const term = search.toLowerCase();
+  const description = (tx.description || '').toLowerCase();
+  const person = (tx.person || '').toLowerCase();
+  return description.includes(term) || person.includes(term);
+}
+
+function renderReportSearchResults(txs) {
+  const container = document.getElementById('rep-search-results');
+  const summary = document.getElementById('rep-search-summary');
+  if (!container || !summary) return;
+
+  const term = repSearch.trim();
+  const expenses = (txs || []).filter(t => t.type === 'expense');
+
+  if (!term) {
+    summary.style.display = 'none';
+    container.innerHTML = `
+      <div class="empty-state" style="padding:var(--sp-6) var(--sp-3)">
+        <div class="empty-state-icon">🔎</div>
+        <p class="empty-state-desc">Digite um nome para buscar os gastos por registro neste mês.</p>
+      </div>`;
+    return;
+  }
+
+  const filtered = expenses
+    .filter(tx => reportMatchesSearch(tx, term))
+    .sort((a, b) => {
+      const da = a.date instanceof Timestamp ? a.date.toDate() : new Date(a.date);
+      const db = b.date instanceof Timestamp ? b.date.toDate() : new Date(b.date);
+      return db - da;
+    });
+
+  const total = filtered.reduce((sum, tx) => sum + tx.value, 0);
+  document.getElementById('rep-search-count').textContent = `${filtered.length} resultado(s)`;
+  document.getElementById('rep-search-total').textContent = `Total: ${formatCurrency(total)}`;
+  summary.style.display = 'flex';
+
+  if (filtered.length === 0) {
+    container.innerHTML = `
+      <div class="empty-state" style="padding:var(--sp-6) var(--sp-3)">
+        <div class="empty-state-icon">📭</div>
+        <p class="empty-state-desc">Nenhum gasto encontrado para "${term}" neste mês.</p>
+      </div>`;
+    return;
+  }
+
+  container.innerHTML = `
+    <div class="card" style="padding:0">
+      ${filtered.map(tx => renderTransactionItem(tx)).join('')}
+    </div>`;
+
+  container.querySelectorAll('.transaction-item').forEach(item => {
+    item.addEventListener('click', () => editTransaction(item.dataset.id, filtered));
+    addLongPressDelete(item, item.dataset.id);
+  });
+}
+
 function renderChart(txs, type) {
-  const ctx = document.getElementById('main-chart');
+  const ctx = ensureReportChartCanvas();
   if (mainChart) { mainChart.destroy(); mainChart = null; }
 
   if (type === 'by-category') renderByCategoryChart(ctx, txs);
   else if (type === 'monthly') renderMonthlyChart(ctx);
   else if (type === 'income-vs-expense') renderIncomeVsExpenseChart(ctx, txs);
   else if (type === 'by-payment-method') renderByPaymentMethodChart(ctx, txs);
+}
+
+function ensureReportChartCanvas() {
+  const card = document.getElementById('reports-chart-card');
+  if (!card) return null;
+
+  let canvas = document.getElementById('main-chart');
+  if (canvas) return canvas;
+
+  card.innerHTML = `
+    <div class="chart-container">
+      <canvas id="main-chart"></canvas>
+    </div>`;
+
+  return document.getElementById('main-chart');
+}
+
+function renderReportChartEmptyState(icon, message) {
+  const card = document.getElementById('reports-chart-card');
+  if (!card) return;
+
+  card.innerHTML = `
+    <div class="empty-state" style="padding:var(--sp-8)">
+      <div class="empty-state-icon">${icon}</div>
+      <p class="empty-state-desc">${message}</p>
+    </div>`;
 }
 
 function renderByCategoryChart(ctx, txs) {
@@ -817,8 +1213,7 @@ function renderByCategoryChart(ctx, txs) {
   });
 
   if (cats.length === 0) {
-    document.getElementById('main-chart').closest('.card').innerHTML =
-      '<div class="empty-state" style="padding:var(--sp-8)"><div class="empty-state-icon">📊</div><p class="empty-state-desc">Nenhum gasto neste mês.</p></div>';
+    renderReportChartEmptyState('📊', 'Nenhum gasto neste mês.');
     document.getElementById('chart-breakdown').innerHTML = '';
     return;
   }
@@ -833,8 +1228,10 @@ function renderByCategoryChart(ctx, txs) {
     },
     options: {
       responsive: true,
+      maintainAspectRatio: false,
+      cutout: '58%',
       plugins: {
-        legend: { position: 'bottom', labels: { padding: 12, font: { size: 12 }, color: getComputedStyle(document.body).getPropertyValue('--c-text-2') } },
+        legend: { display: false },
         tooltip: { callbacks: { label: (ctx) => ` ${ctx.label}: ${formatCurrency(ctx.raw)} (${((ctx.raw/total)*100).toFixed(1)}%)` } }
       }
     }
@@ -846,7 +1243,7 @@ function renderByCategoryChart(ctx, txs) {
     const cat = EXPENSE_CATEGORIES.find(e => e.id === c) || { emoji: '📌', label: c };
     const pct = total ? ((vals[i] / total) * 100).toFixed(1) : 0;
     return `
-      <div style="display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-3) 0;border-bottom:1px solid var(--c-border)">
+      <div class="report-breakdown-item" data-category="${c}" data-category-label="${cat.label}" role="button" tabindex="0" aria-label="Ver lançamentos de ${cat.label}" style="display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-3) 0;border-bottom:1px solid var(--c-border);cursor:pointer">
         <div class="color-dot" style="background:${COLORS[i % COLORS.length]}"></div>
         <span style="font-size:20px">${cat.emoji}</span>
         <span style="flex:1;font-weight:500">${cat.label}</span>
@@ -854,6 +1251,43 @@ function renderByCategoryChart(ctx, txs) {
         <span style="font-weight:700">${formatCurrency(vals[i])}</span>
       </div>`;
   }).join('');
+
+  breakdown.querySelectorAll('.report-breakdown-item').forEach(item => {
+    const applyCategoryFilter = () => {
+      const categoryId = item.dataset.category;
+      const categoryLabel = item.dataset.categoryLabel || 'categoria selecionada';
+      openHistoryWithCategoryFilter(categoryId, categoryLabel);
+    };
+
+    item.addEventListener('click', applyCategoryFilter);
+    item.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        applyCategoryFilter();
+      }
+    });
+  });
+}
+
+function openHistoryWithCategoryFilter(categoryId, categoryLabel) {
+  if (!categoryId) return;
+
+  historyMonth = repMonth;
+  historyYear = repYear;
+  histFilter = 'expense';
+  histCategoryFilter = categoryId;
+  histCategoryLabel = categoryLabel || '';
+  histSearch = '';
+
+  document.querySelectorAll('#hist-filter-bar .filter-chip').forEach(chip => {
+    chip.classList.toggle('active', chip.dataset.filter === 'expense');
+  });
+
+  const searchInput = document.getElementById('hist-search-input');
+  if (searchInput) searchInput.value = '';
+
+  showSection('history');
+  showToast(`Filtrando por categoria: ${categoryLabel}`, 'success');
 }
 
 async function renderMonthlyChart(ctx) {
@@ -944,8 +1378,7 @@ function renderByPaymentMethodChart(ctx, txs) {
   });
 
   if (methods.length === 0) {
-    document.getElementById('main-chart').closest('.card').innerHTML =
-      '<div class="empty-state" style="padding:var(--sp-8)"><div class="empty-state-icon">💳</div><p class="empty-state-desc">Nenhum gasto neste mês.</p></div>';
+    renderReportChartEmptyState('💳', 'Nenhum gasto neste mês.');
     document.getElementById('chart-breakdown').innerHTML = '';
     return;
   }
@@ -960,8 +1393,10 @@ function renderByPaymentMethodChart(ctx, txs) {
     },
     options: {
       responsive: true,
+      maintainAspectRatio: false,
+      cutout: '58%',
       plugins: {
-        legend: { position: 'bottom', labels: { padding: 12, font: { size: 12 }, color: getComputedStyle(document.body).getPropertyValue('--c-text-2') } },
+        legend: { display: false },
         tooltip: { callbacks: { label: (ctx) => ` ${ctx.label}: ${formatCurrency(ctx.raw)} (${((ctx.raw/total)*100).toFixed(1)}%)` } }
       }
     }
@@ -1003,6 +1438,11 @@ document.getElementById('rep-next-month').addEventListener('click', () => {
   if (repMonth === 12) { repMonth = 1; repYear++; }
   else repMonth++;
   loadReports();
+});
+
+document.getElementById('rep-search-input').addEventListener('input', (e) => {
+  repSearch = e.target.value.trim();
+  renderReportSearchResults(reportsMonthTransactions);
 });
 
 // ═══════════════════════════════════════════════════
@@ -1294,20 +1734,29 @@ document.getElementById('toggle-dark-mode').addEventListener('change', (e) => {
 // Notifications toggle
 document.getElementById('toggle-notifications').addEventListener('change', async (e) => {
   if (e.target.checked) {
-    const granted = await enableNotifications();
+    const granted = await enableNotifications(currentUser.uid);
     if (!granted) {
       e.target.checked = false;
       showToast('Permissão de notificações negada.', 'warning');
     } else {
-      showToast('Notificações ativadas! Você receberá um lembrete às 8 da manhã.', 'success');
+      showToast('Notificações ativadas! Você receberá lembretes às 8h, 14h e 22h.', 'success');
     }
   } else {
-    disableNotifications();
+    await disableNotifications(currentUser.uid);
     showToast('Notificações desativadas.', 'info');
   }
 });
 
 // Logout
+document.getElementById('btn-edit-profile').addEventListener('click', openProfileEditor);
+document.getElementById('modal-profile-close').addEventListener('click', () => closeModal('modal-profile'));
+document.getElementById('btn-profile-cancel').addEventListener('click', () => closeModal('modal-profile'));
+document.getElementById('btn-profile-save').addEventListener('click', saveProfileEditor);
+
+document.getElementById('btn-support-project').addEventListener('click', () => {
+  window.location.href = '/pagamento.html';
+});
+
 document.getElementById('btn-logout').addEventListener('click', async () => {
   const ok = await confirmDialog('Sair da conta', 'Tem certeza que deseja sair?');
   if (!ok) return;
