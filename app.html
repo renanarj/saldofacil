@@ -39,10 +39,10 @@
   <section id="section-dashboard" class="app-section">
 
     <!-- Greeting -->
-    <div style="padding:var(--sp-5) var(--sp-5) 0;display:flex;align-items:center;justify-content:space-between">
-      <div>
-        <p style="color:var(--c-text-2);font-size:var(--fs-sm)">Olá, <span id="user-greeting" style="font-weight:600;color:var(--c-text)">usuário</span> 👋</p>
-        <p style="color:var(--c-text-3);font-size:var(--fs-xs)" id="dash-month-label"></p>
+    <div class="dashboard-greeting">
+      <div class="dashboard-greeting-copy">
+        <p class="dashboard-greeting-text">Olá, <span id="user-greeting" class="dashboard-greeting-name">usuário</span> 👋</p>
+        <p class="dashboard-greeting-month" id="dash-month-label"></p>
       </div>
     </div>
 
@@ -88,19 +88,19 @@
     </div>
 
     <!-- Financial Intelligence -->
-    <div style="padding:0 var(--sp-5) var(--sp-4)">
+    <div class="section-padding section-padding-bottom">
       <div id="insights-container"></div>
     </div>
 
     <!-- Recent Transactions -->
-    <div style="padding:0 var(--sp-5)">
+    <div class="section-padding">
       <div class="card">
         <div class="card-header">
           <h3 class="card-title">Últimos lançamentos</h3>
           <button class="btn btn-ghost btn-sm" id="btn-see-all-tx">Ver todos</button>
         </div>
         <div id="recent-transactions">
-          <div class="empty-state" style="padding:var(--sp-8) var(--sp-4)">
+          <div class="empty-state empty-state-compact">
             <div class="empty-state-icon">💸</div>
             <p class="empty-state-desc">Nenhum lançamento ainda. Registre seu primeiro gasto!</p>
           </div>
@@ -131,19 +131,19 @@
     </div>
 
     <!-- Summary bar -->
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-3);padding:var(--sp-4) var(--sp-5)">
-      <div class="card" style="padding:var(--sp-4);text-align:center">
-        <p style="font-size:var(--fs-xs);color:var(--c-text-2);font-weight:600;text-transform:uppercase;letter-spacing:.3px">Receitas</p>
-        <p style="font-size:var(--fs-lg);font-weight:800;color:var(--c-success)" id="hist-income-total">R$ 0,00</p>
+    <div class="history-summary-grid">
+      <div class="card summary-card">
+        <p class="summary-label">Receitas</p>
+        <p class="summary-value text-success" id="hist-income-total">R$ 0,00</p>
       </div>
-      <div class="card" style="padding:var(--sp-4);text-align:center">
-        <p style="font-size:var(--fs-xs);color:var(--c-text-2);font-weight:600;text-transform:uppercase;letter-spacing:.3px">Gastos</p>
-        <p style="font-size:var(--fs-lg);font-weight:800;color:var(--c-danger)" id="hist-expense-total">R$ 0,00</p>
+      <div class="card summary-card">
+        <p class="summary-label">Gastos</p>
+        <p class="summary-value text-danger" id="hist-expense-total">R$ 0,00</p>
       </div>
     </div>
 
     <!-- Transactions list -->
-    <div id="history-list" style="padding:0 var(--sp-5) var(--sp-5)"></div>
+    <div id="history-list" class="section-padding section-padding-end"></div>
 
   </section>
 
@@ -154,12 +154,12 @@
       <button class="btn btn-primary btn-sm" id="btn-add-goal">+ Meta</button>
     </div>
 
-    <div style="padding:0 var(--sp-5)" id="goals-list">
+    <div class="section-padding" id="goals-list">
       <div class="empty-state">
         <div class="empty-state-icon">🎯</div>
         <h3 class="empty-state-title">Nenhuma meta</h3>
         <p class="empty-state-desc">Crie um objetivo financeiro e acompanhe seu progresso.</p>
-        <button class="btn btn-primary" id="btn-add-goal-2" style="margin-top:var(--sp-4)">Criar meta</button>
+        <button class="btn btn-primary empty-state-action" id="btn-add-goal-2">Criar meta</button>
       </div>
     </div>
   </section>
@@ -185,15 +185,15 @@
     </div>
 
     <!-- Chart area -->
-    <div style="padding:0 var(--sp-5)">
-      <div class="card" style="padding:var(--sp-5)">
+    <div class="section-padding">
+      <div class="card">
         <div class="chart-container">
           <canvas id="main-chart"></canvas>
         </div>
       </div>
 
       <!-- Category breakdown -->
-      <div class="card" style="margin-top:var(--sp-4)">
+      <div class="card card-spaced">
         <div class="card-header">
           <h3 class="card-title">Detalhamento</h3>
         </div>
@@ -214,12 +214,12 @@
     </div>
 
     <!-- Settings Menu -->
-    <div style="margin-top:var(--sp-5)">
+    <div class="settings-menu">
 
       <div class="settings-section">
         <p class="settings-section-title">Financeiro</p>
         <div class="settings-item" id="btn-goto-cards">
-          <div class="settings-icon" style="background:var(--c-primary-faint)">💳</div>
+          <div class="settings-icon bg-primary-faint">💳</div>
           <div class="settings-item-info">
             <div class="settings-item-title">Cartões de Crédito</div>
             <div class="settings-item-desc">Gerencie seus cartões e faturas</div>
@@ -227,7 +227,7 @@
           <span class="settings-arrow">›</span>
         </div>
         <div class="settings-item" id="btn-goto-bills">
-          <div class="settings-icon" style="background:var(--c-warning-faint)">📅</div>
+          <div class="settings-icon bg-warning-faint">📅</div>
           <div class="settings-item-info">
             <div class="settings-item-title">Contas Fixas</div>
             <div class="settings-item-desc">Internet, energia, streaming…</div>
@@ -239,7 +239,7 @@
       <div class="settings-section">
         <p class="settings-section-title">Preferências</p>
         <div class="settings-item">
-          <div class="settings-icon" style="background:#F3F4F6">🌙</div>
+          <div class="settings-icon bg-neutral-soft">🌙</div>
           <div class="settings-item-info">
             <div class="settings-item-title">Modo escuro</div>
           </div>
@@ -248,16 +248,27 @@
             <span class="toggle-slider"></span>
           </label>
         </div>
+        <div class="settings-item">
+          <div class="settings-icon bg-primary-faint">🔔</div>
+          <div class="settings-item-info">
+            <div class="settings-item-title">Notificações</div>
+            <div class="settings-item-desc">Ative lembretes locais quando permitido</div>
+          </div>
+          <label class="toggle-switch" aria-label="Notificações">
+            <input type="checkbox" id="toggle-notifications">
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
       </div>
 
       <div class="settings-section">
         <p class="settings-section-title">Conta</p>
-        <div class="settings-item" id="btn-logout">
-          <div class="settings-icon" style="background:var(--c-danger-faint)">🚪</div>
+        <div class="settings-item settings-item-danger" id="btn-logout">
+          <div class="settings-icon bg-danger-faint">🚪</div>
           <div class="settings-item-info">
-            <div class="settings-item-title" style="color:var(--c-danger)">Sair da conta</div>
+            <div class="settings-item-title">Sair da conta</div>
           </div>
-          <span class="settings-arrow" style="color:var(--c-danger)">›</span>
+          <span class="settings-arrow">›</span>
         </div>
       </div>
 
@@ -266,24 +277,24 @@
 
   <!-- ───── CARDS SUB-SECTION ──────────────────────── -->
   <section id="section-cards" class="app-section hidden">
-    <div class="section-header">
+    <div class="section-header section-header-subpage">
       <button class="btn-icon" id="btn-back-from-cards" aria-label="Voltar">←</button>
       <h2 class="section-title">Cartões de Crédito</h2>
       <button class="btn btn-primary btn-sm" id="btn-add-card">+ Cartão</button>
     </div>
-    <div style="padding:0 var(--sp-5)" id="cards-list">
+    <div class="section-padding" id="cards-list">
       <div class="empty-state">
         <div class="empty-state-icon">💳</div>
         <h3 class="empty-state-title">Nenhum cartão</h3>
         <p class="empty-state-desc">Cadastre seus cartões e controle as faturas.</p>
-        <button class="btn btn-primary" id="btn-add-card-2" style="margin-top:var(--sp-4)">Adicionar cartão</button>
+        <button class="btn btn-primary empty-state-action" id="btn-add-card-2">Adicionar cartão</button>
       </div>
     </div>
   </section>
 
   <!-- ───── FIXED BILLS SUB-SECTION ────────────────── -->
   <section id="section-bills" class="app-section hidden">
-    <div class="section-header">
+    <div class="section-header section-header-subpage">
       <button class="btn-icon" id="btn-back-from-bills" aria-label="Voltar">←</button>
       <h2 class="section-title">Contas Fixas</h2>
       <button class="btn btn-primary btn-sm" id="btn-add-bill">+ Conta</button>
@@ -293,7 +304,7 @@
         <div class="empty-state-icon">📅</div>
         <h3 class="empty-state-title">Nenhuma conta fixa</h3>
         <p class="empty-state-desc">Cadastre suas despesas recorrentes e nunca esqueça de pagar.</p>
-        <button class="btn btn-primary" id="btn-add-bill-2" style="margin-top:var(--sp-4)">Adicionar conta</button>
+        <button class="btn btn-primary empty-state-action" id="btn-add-bill-2">Adicionar conta</button>
       </div>
     </div>
   </section>
@@ -348,7 +359,7 @@
 
     <!-- Value input -->
     <div class="value-display">
-      <div style="display:flex;align-items:baseline;justify-content:center;gap:4px">
+      <div class="value-row">
         <span class="value-prefix">R$</span>
         <input type="number" class="value-input-big" id="tx-value"
                placeholder="0,00" min="0.01" step="0.01" inputmode="decimal" autocomplete="off">
@@ -356,14 +367,14 @@
     </div>
 
     <!-- Description -->
-    <div class="form-group" style="margin-bottom:var(--sp-4)">
+    <div class="form-group form-group-tight">
       <label class="form-label" for="tx-description">Descrição (opcional)</label>
       <input class="form-input" type="text" id="tx-description"
              placeholder="Ex: Almoço no trabalho" maxlength="100">
     </div>
 
     <!-- Date -->
-    <div class="form-group" style="margin-bottom:var(--sp-5)">
+    <div class="form-group form-group-spaced">
       <label class="form-label" for="tx-date">Data</label>
       <input class="form-input" type="date" id="tx-date">
     </div>

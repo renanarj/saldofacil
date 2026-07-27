@@ -17,6 +17,7 @@ const PRECACHE_ASSETS = [
   '/src/firebase/config.js',
   '/src/services/auth.service.js',
   '/src/services/firestore.service.js',
+  '/src/services/notification.service.js',
   '/src/components/ui.js',
   '/src/pages/auth.js',
   '/src/pages/app.js',

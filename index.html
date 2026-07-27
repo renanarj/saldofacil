@@ -43,18 +43,17 @@
 
         <div class="form-group">
           <label class="form-label" for="login-password">Senha</label>
-          <div class="input-group" style="position:relative">
+          <div class="input-group input-with-icon">
             <input class="form-input" type="password" id="login-password"
                    placeholder="••••••••" autocomplete="current-password" required
-                   style="padding-right:48px">
-            <button type="button" class="btn-icon" id="toggle-login-pw"
-                    style="position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none"
+                   >
+            <button type="button" class="btn-icon password-toggle" id="toggle-login-pw"
                     aria-label="Mostrar senha">👁️</button>
           </div>
           <span class="form-error">Informe sua senha.</span>
         </div>
 
-        <div style="text-align:right;margin-bottom:var(--sp-5)">
+        <div class="auth-actions">
           <button type="button" class="btn btn-ghost btn-sm" id="btn-goto-forgot">
             Esqueceu a senha?
           </button>
@@ -99,12 +98,11 @@
 
         <div class="form-group">
           <label class="form-label" for="reg-password">Senha</label>
-          <div style="position:relative">
+          <div class="input-group input-with-icon">
             <input class="form-input" type="password" id="reg-password"
                    placeholder="Mínimo 6 caracteres" autocomplete="new-password" required
-                   style="padding-right:48px">
-            <button type="button" class="btn-icon" id="toggle-reg-pw"
-                    style="position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none"
+                   >
+            <button type="button" class="btn-icon password-toggle" id="toggle-reg-pw"
                     aria-label="Mostrar senha">👁️</button>
           </div>
           <span class="form-error">Senha deve ter pelo menos 6 caracteres.</span>
@@ -138,10 +136,9 @@
 
     <!-- ─── Forgot Password Form ───────────────── -->
     <div id="view-forgot" class="hidden">
-      <button type="button" class="btn btn-ghost btn-sm" id="btn-back-to-login"
-              style="margin-bottom:var(--sp-4)">← Voltar</button>
+      <button type="button" class="btn btn-ghost btn-sm auth-back-button" id="btn-back-to-login">← Voltar</button>
       <h2>Recuperar senha</h2>
-      <p style="color:var(--c-text-2);margin-bottom:var(--sp-6);font-size:var(--fs-base)">
+      <p class="forgot-copy">
         Enviaremos um link para você redefinir sua senha.
       </p>
       <form id="form-forgot" novalidate>

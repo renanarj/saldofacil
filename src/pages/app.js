@@ -69,6 +69,23 @@ let repYear  = new Date().getFullYear();
 let mainChart = null;
 let currentChartType = 'by-category';
 
+function getNotificationsToggle() {
+  return document.getElementById('toggle-notifications');
+}
+
+function syncNotificationsUI() {
+  const enabled = areNotificationsEnabled();
+  const toggle = getNotificationsToggle();
+  const button = document.getElementById('btn-notifications');
+
+  if (toggle) toggle.checked = enabled;
+  if (button) {
+    button.classList.toggle('is-active', enabled);
+    button.setAttribute('aria-pressed', String(enabled));
+    button.title = enabled ? 'Desativar notificações' : 'Ativar notificações';
+  }
+}
+
 // ─── Auth Guard ──────────────────────────────────────
 observeAuth(async (user) => {
   if (!user) {
@@ -99,9 +116,8 @@ async function initApp() {
   // Sync dark mode toggle
   document.getElementById('toggle-dark-mode').checked = darkMode;
 
-  // Sync notifications toggle
-  const notificationsEnabled = areNotificationsEnabled();
-  document.getElementById('toggle-notifications').checked = notificationsEnabled;
+  // Sync notifications controls
+  syncNotificationsUI();
 
   // Set today's date on transaction form
   document.getElementById('tx-date').value = formatDateInput(new Date());
@@ -112,6 +128,7 @@ async function initApp() {
   // Initialize notifications
   initNotifications();
   setupNotificationHandler();
+  syncNotificationsUI();
 
   // Load data
   await Promise.all([loadDashboard(), loadGoals()]);
@@ -1291,20 +1308,33 @@ document.getElementById('toggle-dark-mode').addEventListener('change', (e) => {
   applyTheme();
 });
 
-// Notifications toggle
-document.getElementById('toggle-notifications').addEventListener('change', async (e) => {
-  if (e.target.checked) {
+async function setNotificationsEnabled(enabled) {
+  if (enabled) {
     const granted = await enableNotifications();
     if (!granted) {
-      e.target.checked = false;
-      showToast('Permissão de notificações negada.', 'warning');
-    } else {
-      showToast('Notificações ativadas! Você receberá um lembrete às 8 da manhã.', 'success');
+      syncNotificationsUI();
+      showToast('Permissão de notificações negada ou indisponível.', 'warning');
+      return false;
     }
-  } else {
-    disableNotifications();
-    showToast('Notificações desativadas.', 'info');
+
+    syncNotificationsUI();
+    showToast('Notificações ativadas!', 'success');
+    return true;
   }
+
+  disableNotifications();
+  syncNotificationsUI();
+  showToast('Notificações desativadas.', 'default');
+  return true;
+}
+
+// Notifications toggle
+getNotificationsToggle()?.addEventListener('change', async (e) => {
+  await setNotificationsEnabled(e.target.checked);
+});
+
+document.getElementById('btn-notifications')?.addEventListener('click', async () => {
+  await setNotificationsEnabled(!areNotificationsEnabled());
 });
 
 // Logout
